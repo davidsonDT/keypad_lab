@@ -1,70 +1,71 @@
-//% weight=0 color=#2949c6 icon="\uf11c" block="KeyPad"
-namespace keypad {
-    let rows: DigitalPin[] = [DigitalPin.P3, DigitalPin.P0, DigitalPin.P4, DigitalPin.P1];
-    let columns: DigitalPin[] = [DigitalPin.P8, DigitalPin.P9, DigitalPin.P10 , DigitalPin.P11];
-    let dataStr: string[][] = [
-        ["1", "4", "7", "*"],
-        ["2", "5", "8", "0"],
-        ["3", "6", "9", "#"],
-        ["A", "B", "C", "D"]
-    ];
-    let maxPins=3;
+//% color=#7854B3 icon="\uf00a" block="Keypad Lab"
+namespace KeypadLab {
+    let rows = [DigitalPin.P3, DigitalPin.P0, DigitalPin.P4, DigitalPin.P7]
+    let cols = [DigitalPin.P1, DigitalPin.P8, DigitalPin.P9]
+    let keys = "123456789*0#"
+    let ready = false
+    let candidate = ""
+    let stable = ""
+    let changedAt = 0
+    let armed = false
 
-    //% blockId=setKeyPad3 block="set 3*4 KeyPad pins : pin1 %pin1|pin2 %pin2|pin3 %pin3|pin4 %pin4|pin5 %pin5|pin6 %pin6|pin7 %pin7" blockExternalInputs=false
-    //% weight=70
-    //% pin1.fieldEditor="gridpicker" pin1.fieldOptions.columns=4
-    //% pin2.fieldEditor="gridpicker" pin2.fieldOptions.columns=4
-    //% pin3.fieldEditor="gridpicker" pin3.fieldOptions.columns=4
-    //% pin4.fieldEditor="gridpicker" pin4.fieldOptions.columns=4
-    //% pin5.fieldEditor="gridpicker" pin5.fieldOptions.columns=4
-    //% pin6.fieldEditor="gridpicker" pin6.fieldOptions.columns=4
-    //% pin7.fieldEditor="gridpicker" pin7.fieldOptions.columns=4
-    export function setKeyPad3(pin1: DigitalPin, pin2: DigitalPin, pin3: DigitalPin, pin4: DigitalPin, pin5: DigitalPin, pin6: DigitalPin, pin7: DigitalPin): void {
-        rows[0] = pin1;
-        rows[1] = pin2;
-        rows[2] = pin3;
-        rows[3] = pin4;
-        columns[0] = pin5;
-        columns[1] = pin6;
-        columns[2] = pin7;
-        maxPins=3;
+    function releaseRow(pin: DigitalPin) {
+        pins.digitalReadPin(pin)
+        pins.setPull(pin, PinPullMode.PullNone)
     }
 
-    //% blockId=setKeyPad4 block="set 4*4 KeyPad pins : pin1 %pin1|pin2 %pin2|pin3 %pin3|pin4 %pin4|pin5 %pin5|pin6 %pin6|pin7 %pin7|pin8 %pin8" blockExternalInputs=false
-    //% weight=60
-    //% pin1.fieldEditor="gridpicker" pin1.fieldOptions.columns=4
-    //% pin2.fieldEditor="gridpicker" pin2.fieldOptions.columns=4
-    //% pin3.fieldEditor="gridpicker" pin3.fieldOptions.columns=4
-    //% pin4.fieldEditor="gridpicker" pin4.fieldOptions.columns=4
-    //% pin5.fieldEditor="gridpicker" pin5.fieldOptions.columns=4
-    //% pin6.fieldEditor="gridpicker" pin6.fieldOptions.columns=4
-    //% pin7.fieldEditor="gridpicker" pin7.fieldOptions.columns=4
-    //% pin8.fieldEditor="gridpicker" pin8.fieldOptions.columns=4
-    export function setKeyPad4(pin1: DigitalPin, pin2: DigitalPin, pin3: DigitalPin, pin4: DigitalPin, pin5: DigitalPin, pin6: DigitalPin, pin7: DigitalPin, pin8: DigitalPin): void {
-        rows[0] = pin1;
-        rows[1] = pin2;
-        rows[2] = pin3;
-        rows[3] = pin4;
-        columns[0] = pin5;
-        columns[1] = pin6;
-        columns[2] = pin7;
-        columns[3] = pin8;
-        maxPins=4;
+    //% block="initialise 3 x 4 keypad" weight=100
+    export function init() {
+        led.enable(false)
+        for (let pin of rows) releaseRow(pin)
+        for (let pin of cols) {
+            pins.digitalReadPin(pin)
+            pins.setPull(pin, PinPullMode.PullUp)
+        }
+        candidate = ""
+        stable = ""
+        changedAt = input.runningTime()
+        armed = true
+        ready = true
     }
 
-    //% blockId=getKeyString block="KeyPad value(string)"
-    export function getKeyString(): string {
-        let myString = "";
-        for (let i = 0; i < maxPins; i++) {
-            for (let x = 0; x < maxPins; x++) {
-                pins.digitalWritePin(columns[x], (x == i ? 1 : 0));
-            }
-            for (let x = 0; x < rows.length; x++) {
-                if (pins.digitalReadPin(rows[x]) == 1) {
-                    myString = dataStr[i][x];
+    // Returns ! for ambiguous/multiple presses, empty for no key.
+    function scan(): string {
+        let found = ""
+        let count = 0
+        for (let r = 0; r < 4; r++) {
+            pins.digitalWritePin(rows[r], 0)
+            control.waitMicros(100)
+            for (let c = 0; c < 3; c++) {
+                if (pins.digitalReadPin(cols[c]) == 0) {
+                    found = keys.charAt(r * 3 + c)
+                    count++
                 }
             }
+            releaseRow(rows[r])
         }
-        return myString;
+        if (count > 1) return "!"
+        return found
     }
-}       
+
+    //% block="read new keypad key" weight=90
+    export function readKey(): string {
+        if (!ready) return ""
+        let raw = scan()
+        let now = input.runningTime()
+        if (raw != candidate) {
+            candidate = raw
+            changedAt = now
+        }
+        if (now - changedAt < 25 || candidate == stable) return ""
+        stable = candidate
+        if (stable == "") {
+            armed = true
+            return ""
+        }
+        if (!armed) return ""
+        armed = false
+        if (stable == "!") return ""
+        return stable
+    }
+}
