@@ -1,0 +1,20 @@
+{
+  "name": "keypad-lab",
+  "version": "1.2.0",
+  "description": "3 x 4 matrix keypad for micro:bit classroom projects",
+  "dependencies": {
+    "core": "*"
+  },
+  "files": [
+    "main.ts",
+    "README.md"
+  ],
+  "testFiles": [
+    "test.ts"
+  ],
+  "public": true,
+  "supportedTargets": [
+    "microbit"
+  ],
+  "preferredEditor": "tsprj"
+}
