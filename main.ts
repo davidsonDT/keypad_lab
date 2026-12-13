@@ -1,7 +1,7 @@
 //% color=#7854B3 icon="\uf00a" block="Keypad Lab"
 namespace KeypadLab {
-    let rows = [DigitalPin.P0, DigitalPin.P4, DigitalPin.P5, DigitalPin.P1]
-    let cols = [DigitalPin.P8, DigitalPin.P9, DigitalPin.P10]
+    let rows = [DigitalPin.P7, DigitalPin.P1, DigitalPin.P8, DigitalPin.P9]
+    let cols = [DigitalPin.P10, DigitalPin.P11, DigitalPin.P12]
     let keys = "123456789*0#"
     let ready = false
     let candidate = ""
